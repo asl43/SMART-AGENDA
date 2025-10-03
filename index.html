@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Agenda - Lembretes e Tarefas Inteligentes</title>
+    <style>
+        /* Estilos CSS (MANTIDOS) */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f7f9fc;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 0 20px;
+        }
+
+        header {
+            background-color: #4A90E2;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px 8px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.8em;
+        }
+
+        .header-info {
+            text-align: right;
+        }
+
+        .header-info #currentDateTime {
+            font-size: 1em;
+            font-weight: 300;
+        }
+
+        .header-info button {
+            background: none;
+            border: 1px solid white;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 10px;
+            transition: background-color 0.2s;
+        }
+
+        .header-info button:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            background-color: white;
+            padding: 20px;
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .section {
+            padding: 15px;
+            border-radius: 6px;
+            background-color: #ffffff;
+            border: 1px solid #e0e0e0;
+        }
+
+        h2 {
+            color: #4A90E2;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 10px;
+            margin-top: 0;
+            font-size: 1.5em;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        input[type="text"],
+        input[type="datetime-local"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 1em;
+            margin-top: 5px;
+        }
+
+        button.add-btn {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background-color 0.2s;
+            width: 100%;
+        }
+
+        button.add-btn:hover {
+            background-color: #45a049;
+        }
+
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px dotted #eee;
+        }
+
+        .list-item:last-child {
+            border-bottom: none;
+        }
+
+        .item-details {
+            flex-grow: 1;
+        }
+
+        .item-title {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .item-meta {
+            font-size: 0.9em;
+            color: #777;
+        }
+
+        .task-done .item-title, .task-done .item-meta {
+            text-decoration: line-through;
+            color: #aaa;
+        }
+
+        .action-btns button {
+            background: none;
+            border: none;
+            color: #E24A4A;
+            cursor: pointer;
+            margin-left: 10px;
+            font-size: 1.1em;
+            transition: color 0.2s;
+        }
+
+        .action-btns button:hover {
+            color: #cc0000;
+        }
+
+        .task-checkbox {
+            margin-right: 15px;
+            transform: scale(1.5);
+            cursor: pointer;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 10;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.4);
+            padding-top: 60px;
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 5% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 600px;
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-content h3 {
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+            color: #4A90E2;
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .close:hover,
+        .close:focus {
+            color: #000;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .config-section {
+            background-color: #f0f4f8;
+            padding: 15px;
+            border-radius: 6px;
+            margin-top: 20px;
+        }
+
+        /* Footer/Status Styles */
+        .status-footer {
+            margin-top: 20px;
+            text-align: center;
+            font-size: 0.9em;
+            color: #777;
+            padding: 10px 0;
+            border-top: 1px solid #eee;
+        }
+
+        /* Notificação */
+        #notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: #4CAF50;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 5px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            z-index: 20;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s, transform 0.5s;
+            transform: translateY(-20px);
+        }
+
+        #notification.show {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Estilos do Contador de Notificações */
+        .stats {
+            display: grid;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-card {
+            background-color: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            text-align: center;
+            border-left: 4px solid #4A90E2;
+        }
+
+        .stat-card:nth-child(4), .stat-card:nth-child(5), .stat-card:nth-child(6) {
+             border-left: 4px solid #38a169; /* Cor para WhatsApp */
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #777;
+            margin-bottom: 5px;
+        }
+
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #4A90E2;
+        }
+
+        /* Responsividade */
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Smart Agenda</h1>
+            <div class="header-info">
+                <span id="currentDateTime"></span>
+                <button onclick="openConfigModal()">⚙️ Configurações</button>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <div class="section">
+                <h2>🗓️ Eventos e Lembretes</h2>
+                <div class="form-group">
+                    <input type="text" id="eventTitle" placeholder="Título do Evento (ex: Reunião com Cliente)">
+                </div>
+                <div class="form-group">
+                    <input type="datetime-local" id="eventDateTime">
+                </div>
+                <div class="form-group">
+                    <select id="eventType">
+                        <option value="reunion">Reunião</option>
+                        <option value="deadline">Prazo (Deadline)</option>
+                        <option value="other">Outro</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <textarea id="eventDescription" placeholder="Detalhes ou Local..."></textarea>
+                </div>
+                <button class="add-btn" onclick="agenda.addEvent()">Adicionar Evento/Lembrete</button>
+
+                <div id="eventsList" style="margin-top: 20px;">
+                    </div>
+            </div>
+
+            <div class="section">
+                <h2>📝 Lista de Tarefas (To-Do)</h2>
+                <div class="form-group">
+                    <input type="text" id="taskTitle" placeholder="Nome da Tarefa (ex: Pagar contas)">
+                </div>
+                <div class="form-group">
+                    <input type="datetime-local" id="taskDeadline">
+                </div>
+                <div class="form-group">
+                    <select id="taskPriority">
+                        <option value="high">Alta</option>
+                        <option value="medium">Média</option>
+                        <option value="low">Baixa</option>
+                    </select>
+                </div>
+                <button class="add-btn" onclick="agenda.addTask()">Adicionar Tarefa</button>
+
+                <div id="tasksList" style="margin-top: 20px;">
+                    </div>
+            </div>
+        </div>
+
+        <div class="config-section" style="margin-top: 30px;">
+            <h3>📊 Contadores de Notificações Enviadas</h3>
+            <div class="stats" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+                <div class="stat-card">
+                    <div class="stat-label" style="color: #667eea; font-weight: bold;">📧 E-mail (Semana)</div>
+                    <div class="stat-number" id="emailWeekly">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label" style="color: #667eea; font-weight: bold;">📧 E-mail (Mês)</div>
+                    <div class="stat-number" id="emailMonthly">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label" style="color: #667eea; font-weight: bold;">📧 E-mail (Ano)</div>
+                    <div class="stat-number" id="emailAnnual">0</div>
+                </div>
+
+                <div class="stat-card" style="background: #e6fffa;">
+                    <div class="stat-label" style="color: #38a169; font-weight: bold;">🟢 WhatsApp (Semana)</div>
+                    <div class="stat-number" id="whatsappWeekly" style="color: #38a169;">0</div>
+                </div>
+                <div class="stat-card" style="background: #e6fffa;">
+                    <div class="stat-label" style="color: #38a169; font-weight: bold;">🟢 WhatsApp (Mês)</div>
+                    <div class="stat-number" id="whatsappMonthly" style="color: #38a169;">0</div>
+                </div>
+                <div class="stat-card" style="background: #e6fffa;">
+                    <div class="stat-label" style="color: #38a169; font-weight: bold;">🟢 WhatsApp (Ano)</div>
+                    <div class="stat-number" id="whatsappAnnual" style="color: #38a169;">0</div>
+                </div>
+            </div>
+        </div>
+        <div class="status-footer">
+            <span id="syncStatus">Pronto. Dados salvos localmente (Local Storage).</span>
+        </div>
+    </div>
+
+    <div id="configModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeConfigModal()">&times;</span>
+            <h2>⚙️ Configurações da Smart Agenda</h2>
+            
+            <h3 style="margin-top: 20px;">📧 E-mail para Notificações</h3>
+            <div class="form-group">
+                <label for="userEmail">Seu Email:</label>
+                <input type="email" id="userEmail" placeholder="seu.email@exemplo.com">
+            </div>
+
+            <div class="form-group">
+                <input type="checkbox" id="emailNotifications" checked>
+                <label for="emailNotifications">Ativar Notificações por Email</label>
+            </div>
+
+            <h3 style="margin-top: 20px;">📱 Telefone para SMS/WhatsApp</h3>
+            <div class="form-group">
+                <label for="userPhone">Seu Telefone (apenas para referência):</label>
+                <input type="tel" id="userPhone" placeholder="+55 92 99999-9999">
+            </div>
+
+            <div class="form-group">
+                <input type="checkbox" id="smsNotifications" checked>
+                <label for="smsNotifications">Ativar Notificações por WhatsApp (via Callmebot)</label>
+            </div>
+
+            <h3 style="margin-top: 20px;">🔗 Link Callmebot (WhatsApp)</h3>
+            <div class="form-group">
+                <label for="callmebotUrl">Link Completo do Callmebot:</label>
+                <input type="url" id="callmebotUrl" placeholder="https://api.callmebot.com/whatsapp.php?phone=...&text=...&apikey=..." value="https://api.callmebot.com/whatsapp.php?phone=559293216959&text=This+is+a+test&apikey=4914162">
+                <small style="display: block; margin-top: 5px; color: #555;">Seu link completo com seu telefone e apikey.</small>
+            </div>
+            <h3 style="margin-top: 20px;">🔗 Google Sheets (Opcional - Sincronização e Envio de Email)</h3>
+            <div class="form-group">
+                <label for="sheetsUrl">URL de Implantação do Apps Script (Web App):</label>
+                <input type="url" id="sheetsUrl" placeholder="https://script.google.com/macros/s/.../exec">
+                <small style="display: block; margin-top: 5px; color: #555;">URL para envio de e-mail e backup/sincronização.</small>
+            </div>
+            
+            <button class="add-btn" onclick="agenda.saveConfigData()">Salvar Configurações</button>
+        </div>
+    </div>
+    
+    <div id="notification"></div>
+
+
+    <script>
+        // --- CÓDIGO JAVASCRIPT REVISADO COM CALLMEBOT E CONTADOR ---
+
+        class SmartAgenda {
+            constructor() {
+                this.events = [];
+                this.tasks = [];
+                this.config = this.loadConfig();
+                this.notificationStats = this.loadNotificationStats(); // Novo: Carrega estatísticas
+                this.init();
+            }
+
+            init() {
+                this.updateDateTime();
+                this.setupEventListeners();
+                this.loadFromMemory();
+                this.renderEvents();
+                this.renderTasks();
+                this.updateNotificationStatsDisplay(); // Exibe estatísticas ao carregar
+                this.startReminderCheck();
+                this.startTaskReminderCheck();
+                setInterval(() => this.updateDateTime(), 1000);
+                // Verifica e reseta contadores semanal/mensalmente
+                setInterval(() => this.updateNotificationStats(), 3600000); 
+            }
+
+            // --- Métodos de Configuração e Dados ---
+            loadConfig() {
+                const saved = window.localStorage.getItem('agenda_config');
+                // Adicionado callmebotUrl à configuração padrão
+                return saved ? JSON.parse(saved) : {
+                    sheetsUrl: '',
+                    userEmail: '',
+                    userPhone: '',
+                    emailNotifications: true,
+                    smsNotifications: true, 
+                    callmebotUrl: 'https://api.callmebot.com/whatsapp.php?phone=559293216959&text=This+is+a+test&apikey=4914162'
+                };
+            }
+
+            saveConfigData() {
+                this.config = {
+                    sheetsUrl: document.getElementById('sheetsUrl').value,
+                    userEmail: document.getElementById('userEmail').value,
+                    userPhone: document.getElementById('userPhone').value,
+                    emailNotifications: document.getElementById('emailNotifications').checked,
+                    smsNotifications: document.getElementById('smsNotifications').checked,
+                    // Garante que o link Callmebot seja salvo
+                    callmebotUrl: document.getElementById('callmebotUrl') ? document.getElementById('callmebotUrl').value : this.config.callmebotUrl
+                };
+                window.localStorage.setItem('agenda_config', JSON.stringify(this.config));
+                this.showNotification('✅ Configurações salvas! Lembretes agora podem ser enviados via WhatsApp (Callmebot).');
+                closeConfigModal();
+            }
+            
+            // --- Novos Métodos de Estatísticas de Notificação ---
+            loadNotificationStats() {
+                const stats = window.localStorage.getItem('notification_stats');
+                const defaultStats = {
+                    email: { weekly: 0, monthly: 0, annual: 0 },
+                    whatsapp: { weekly: 0, monthly: 0, annual: 0 },
+                    // Inicializa a data para resetar os contadores corretamente
+                    lastResetWeek: new Date().toLocaleDateString('pt-BR', { weekday: 'short', year: 'numeric' }),
+                    lastResetMonth: new Date().toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' })
+                };
+                return stats ? JSON.parse(stats) : defaultStats;
+            }
+
+            saveNotificationStats() {
+                window.localStorage.setItem('notification_stats', JSON.stringify(this.notificationStats));
+                this.updateNotificationStatsDisplay();
+            }
+
+            // Função que incrementa o contador para o tipo especificado
+            incrementNotification(type) {
+                // Redefine contadores se a semana/mês mudou antes de incrementar
+                this.updateNotificationStats(); 
+                
+                this.notificationStats[type].weekly++;
+                this.notificationStats[type].monthly++;
+                this.notificationStats[type].annual++;
+                this.saveNotificationStats();
+            }
+
+            // Função que atualiza e reseta contadores se a semana/mês virou
+            updateNotificationStats() {
+                // Formato que identifica unicamente a semana (e ano)
+                const currentWeek = new Date().toLocaleDateString('pt-BR', { weekday: 'short', year: 'numeric' });
+                // Formato que identifica unicamente o mês (e ano)
+                const currentMonth = new Date().toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' });
+
+                if (this.notificationStats.lastResetWeek !== currentWeek) {
+                    this.notificationStats.email.weekly = 0;
+                    this.notificationStats.whatsapp.weekly = 0;
+                    this.notificationStats.lastResetWeek = currentWeek;
+                }
+
+                if (this.notificationStats.lastResetMonth !== currentMonth) {
+                    this.notificationStats.email.monthly = 0;
+                    this.notificationStats.whatsapp.monthly = 0;
+                    this.notificationStats.lastResetMonth = currentMonth;
+                }
+                
+                this.saveNotificationStats();
+                this.updateNotificationStatsDisplay();
+            }
+
+            updateNotificationStatsDisplay() {
+                const stats = this.notificationStats;
+                document.getElementById('emailWeekly').textContent = stats.email.weekly;
+                document.getElementById('emailMonthly').textContent = stats.email.monthly;
+                document.getElementById('emailAnnual').textContent = stats.email.annual;
+                document.getElementById('whatsappWeekly').textContent = stats.whatsapp.weekly;
+                document.getElementById('whatsappMonthly').textContent = stats.whatsapp.monthly;
+                document.getElementById('whatsappAnnual').textContent = stats.whatsapp.annual;
+            }
+
+
+            // --- Método de Envio de Lembrete (Revisado para Callmebot) ---
+            async sendReminder(title, description, type, dateTime = '') {
+                const message = this.formatReminderMessage(title, description, type, dateTime);
+                const encodedMessage = encodeURIComponent(message);
+                
+                // 1. Mostrar notificação no navegador
+                this.showNotification(message);
+
+                // 2. Enviar por Email (Apps Script/Sheets)
+                if (this.config.emailNotifications && this.config.userEmail && this.config.sheetsUrl) {
+                    try {
+                        // Simula o envio de email via Apps Script (requer implantação real do script)
+                        await fetch(this.config.sheetsUrl, {
+                            method: 'POST',
+                            mode: 'no-cors',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                type: 'reminder',
+                                title: title,
+                                message: message,
+                                userEmail: this.config.userEmail,
+                                sendEmail: true // Flag para o Apps Script enviar o email
+                            })
+                        });
+                        this.incrementNotification('email'); // Incrementa o contador de email
+                        console.log('Tentativa de envio de Email iniciada.');
+                    } catch (error) {
+                        console.error('Erro ao tentar enviar email via Sheets:', error);
+                    }
+                }
+                
+                // 3. Enviar por WhatsApp (Callmebot)
+                if (this.config.smsNotifications && this.config.callmebotUrl) {
+                    const callmebotBaseUrl = 'https://api.callmebot.com/whatsapp.php?';
+                    const callmebotParams = new URLSearchParams(this.config.callmebotUrl.split('?')[1]);
+                    
+                    const phone = callmebotParams.get('phone');
+                    const apikey = callmebotParams.get('apikey');
+                    
+                    if (phone && apikey) {
+                        // Constrói a URL final substituindo o texto genérico pela mensagem real
+                        const callmebotFinalUrl = `${callmebotBaseUrl}phone=${phone}&text=${encodedMessage}&apikey=${apikey}`;
+                        
+                        try {
+                            // Callmebot usa um GET simples para envio
+                            await fetch(callmebotFinalUrl); 
+                            this.incrementNotification('whatsapp'); // Incrementa o contador de whatsapp
+                            console.log('WhatsApp enviado via Callmebot!');
+                        } catch (error) {
+                            console.error('Erro ao enviar WhatsApp:', error);
+                            this.showNotification('❌ Erro ao enviar WhatsApp (Callmebot). Verifique seu link.', true);
+                        }
+                    } else {
+                         console.log('Callmebot não configurado corretamente. Faltando telefone ou API Key.');
+                    }
+                }
+            }
+
+
+            // --- Métodos de Utilidade e Exibição (MANTIDOS) ---
+            
+            updateDateTime() {
+                const now = new Date();
+                const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+                document.getElementById('currentDateTime').textContent = now.toLocaleDateString('pt-BR', options);
+            }
+
+            setupEventListeners() {
+                // Evento para fechar modal com Esc
+                window.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && configModal.style.display === 'block') {
+                        closeConfigModal();
+                    }
+                });
+            }
+
+            loadFromMemory() {
+                const savedEvents = window.localStorage.getItem('agenda_events');
+                const savedTasks = window.localStorage.getItem('agenda_tasks');
+                if (savedEvents) this.events = JSON.parse(savedEvents);
+                if (savedTasks) this.tasks = JSON.parse(savedTasks);
+                // Carrega configurações no modal quando ele é aberto
+                document.getElementById('sheetsUrl').value = this.config.sheetsUrl;
+                document.getElementById('userEmail').value = this.config.userEmail;
+                document.getElementById('userPhone').value = this.config.userPhone;
+                document.getElementById('emailNotifications').checked = this.config.emailNotifications;
+                document.getElementById('smsNotifications').checked = this.config.smsNotifications;
+                if(document.getElementById('callmebotUrl')) {
+                    document.getElementById('callmebotUrl').value = this.config.callmebotUrl;
+                }
+            }
+
+            saveToMemory() {
+                window.localStorage.setItem('agenda_events', JSON.stringify(this.events));
+                window.localStorage.setItem('agenda_tasks', JSON.stringify(this.tasks));
+                this.updateSyncStatus('Salvo localmente.');
+            }
+
+            updateSyncStatus(message) {
+                document.getElementById('syncStatus').textContent = `Pronto. ${message}`;
+            }
+
+            showNotification(message, isError = false) {
+                const notificationElement = document.getElementById('notification');
+                notificationElement.textContent = message;
+                notificationElement.style.backgroundColor = isError ? '#E24A4A' : '#4CAF50';
+                notificationElement.classList.add('show');
+                
+                setTimeout(() => {
+                    notificationElement.classList.remove('show');
+                }, 5000);
+            }
+
+            formatReminderMessage(title, description, type, dateTime) {
+                const typeText = type === 'event' ? 'Lembrete' : 'Tarefa Pendente';
+                const dateText = dateTime ? `Data/Hora: ${new Date(dateTime).toLocaleString('pt-BR')}` : 'Sem Prazo';
+                return `🔔 ${typeText} Smart Agenda: ${title}. ${description}. ${dateText}.`;
+            }
+
+            // --- Métodos de CRUD de Eventos ---
+
+            addEvent() {
+                const title = document.getElementById('eventTitle').value.trim();
+                const dateTime = document.getElementById('eventDateTime').value;
+                const type = document.getElementById('eventType').value;
+                const description = document.getElementById('eventDescription').value.trim();
+
+                if (!title || !dateTime) {
+                    this.showNotification('Erro: Título e Data/Hora são obrigatórios para o evento.', true);
+                    return;
+                }
+
+                const newEvent = {
+                    id: Date.now(),
+                    title,
+                    dateTime,
+                    type,
+                    description
+                };
+
+                this.events.push(newEvent);
+                this.events.sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime));
+
+                this.saveToMemory();
+                this.renderEvents();
+
+                document.getElementById('eventTitle').value = '';
+                document.getElementById('eventDateTime').value = '';
+                document.getElementById('eventDescription').value = '';
+
+                this.showNotification('Evento adicionado e lembrete agendado!');
+            }
+
+            deleteEvent(id) {
+                this.events = this.events.filter(event => event.id !== id);
+                this.saveToMemory();
+                this.renderEvents();
+                this.showNotification('Evento removido.');
+            }
+
+            renderEvents() {
+                const list = document.getElementById('eventsList');
+                list.innerHTML = '';
+
+                if (this.events.length === 0) {
+                    list.innerHTML = '<p style="color: #999;">Nenhum evento ou lembrete agendado.</p>';
+                    return;
+                }
+
+                this.events.forEach(event => {
+                    const listItem = document.createElement('div');
+                    listItem.className = 'list-item';
+                    
+                    const eventDate = new Date(event.dateTime);
+                    const formattedDate = eventDate.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+                    const formattedTime = eventDate.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+                    const typeText = event.type === 'reunion' ? 'Reunião 🤝' : event.type === 'deadline' ? 'Prazo 🚨' : 'Outro 💬';
+
+                    listItem.innerHTML = `
+                        <div class="item-details">
+                            <div class="item-title">${event.title}</div>
+                            <div class="item-meta">
+                                ${typeText} | ${formattedDate} às ${formattedTime} | ${event.description}
+                            </div>
+                        </div>
+                        <div class="action-btns">
+                            <button title="Excluir Evento" onclick="agenda.deleteEvent(${event.id})">🗑️</button>
+                        </div>
+                    `;
+                    list.appendChild(listItem);
+                });
+            }
+
+            startReminderCheck() {
+                const check = () => {
+                    const now = new Date().getTime();
+                    this.events.forEach(event => {
+                        const eventTime = new Date(event.dateTime).getTime();
+                        // Verifica se o evento está a 10 minutos (600000 ms) de acontecer e ainda não foi notificado
+                        if (eventTime > now && eventTime - now < 600000 && !event.notified) {
+                            this.sendReminder(event.title, event.description, 'event', event.dateTime);
+                            event.notified = true; // Marca como notificado
+                            this.saveToMemory(); 
+                        }
+                    });
+                };
+                setInterval(check, 60000); // Checa a cada minuto
+                check(); // Executa ao iniciar
+            }
+
+            // --- Métodos de CRUD de Tarefas ---
+
+            addTask() {
+                const title = document.getElementById('taskTitle').value.trim();
+                const deadline = document.getElementById('taskDeadline').value;
+                const priority = document.getElementById('taskPriority').value;
+
+                if (!title) {
+                    this.showNotification('Erro: O título da tarefa é obrigatório.', true);
+                    return;
+                }
+
+                const newId = Date.now();
+                const newTask = {
+                    id: newId,
+                    title,
+                    deadline: deadline || null,
+                    priority,
+                    done: false
+                };
+
+                this.tasks.push(newTask);
+                this.sortAndSaveTasks();
+
+                document.getElementById('taskTitle').value = '';
+                document.getElementById('taskDeadline').value = '';
+
+                this.showNotification('Tarefa adicionada.');
+            }
+
+            toggleTask(id) {
+                const task = this.tasks.find(t => t.id === id);
+                if (task) {
+                    task.done = !task.done;
+                    this.sortAndSaveTasks();
+                    this.renderTasks();
+                    this.showNotification(`Tarefa marcada como ${task.done ? 'concluída' : 'pendente'}.`);
+                }
+            }
+
+            deleteTask(id) {
+                this.tasks = this.tasks.filter(task => task.id !== id);
+                this.saveToMemory();
+                this.renderTasks();
+                this.showNotification('Tarefa removida.');
+            }
+
+            sortAndSaveTasks() {
+                // Ordena: Pendentes (por prioridade/prazo) -> Concluídas
+                this.tasks.sort((a, b) => {
+                    if (a.done !== b.done) {
+                        return a.done ? 1 : -1; // Concluídas vão para o final
+                    }
+                    if (a.priority !== b.priority) {
+                        const prioOrder = { high: 1, medium: 2, low: 3 };
+                        return prioOrder[a.priority] - prioOrder[b.priority]; // Prioridade (Alta -> Baixa)
+                    }
+                    if (a.deadline && b.deadline) {
+                        return new Date(a.deadline) - new Date(b.deadline); // Prazo mais próximo primeiro
+                    }
+                    return a.id - b.id;
+                });
+                this.saveToMemory();
+            }
+
+            renderTasks() {
+                const list = document.getElementById('tasksList');
+                list.innerHTML = '';
+
+                if (this.tasks.length === 0) {
+                    list.innerHTML = '<p style="color: #999;">Nenhuma tarefa pendente.</p>';
+                    return;
+                }
+
+                this.tasks.forEach(task => {
+                    const listItem = document.createElement('div');
+                    listItem.className = `list-item ${task.done ? 'task-done' : ''}`;
+                    
+                    const deadlineText = task.deadline 
+                        ? new Date(task.deadline).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
+                        : 'Sem Prazo';
+                    
+                    let priorityColor = '';
+                    if (!task.done) {
+                        priorityColor = task.priority === 'high' ? 'color: red;' : task.priority === 'medium' ? 'color: orange;' : 'color: green;';
+                    }
+
+                    listItem.innerHTML = `
+                        <input type="checkbox" class="task-checkbox" ${task.done ? 'checked' : ''} onclick="agenda.toggleTask(${task.id})">
+                        <div class="item-details" onclick="agenda.toggleTask(${task.id})" style="cursor: pointer;">
+                            <div class="item-title" style="${priorityColor}">${task.title}</div>
+                            <div class="item-meta">
+                                Prioridade: ${task.priority.charAt(0).toUpperCase() + task.priority.slice(1)} | Prazo: ${deadlineText}
+                            </div>
+                        </div>
+                        <div class="action-btns">
+                            <button title="Excluir Tarefa" onclick="agenda.deleteTask(${task.id})">🗑️</button>
+                        </div>
+                    `;
+                    list.appendChild(listItem);
+                });
+            }
+
+            startTaskReminderCheck() {
+                const check = () => {
+                    const now = new Date().getTime();
+                    this.tasks.forEach(task => {
+                        if (task.deadline && !task.done && !task.notified) {
+                            const deadlineTime = new Date(task.deadline).getTime();
+                            // Avisa 1 hora (3600000 ms) antes do prazo
+                            if (deadlineTime > now && deadlineTime - now < 3600000) {
+                                this.sendReminder(task.title, `Prazo de Prioridade ${task.priority.toUpperCase()} se esgotando!`, 'task', task.deadline);
+                                task.notified = true; // Marca como notificado
+                                this.saveToMemory();
+                            }
+                        }
+                    });
+                };
+                setInterval(check, 60000); // Checa a cada minuto
+                check();
+            }
+        }
+
+        // Funções Globais para o Modal
+        const configModal = document.getElementById('configModal');
+
+        function openConfigModal() {
+            // Recarrega as configurações atuais no modal antes de abrir
+            agenda.loadFromMemory(); 
+            configModal.style.display = 'block';
+        }
+
+        function closeConfigModal() {
+            configModal.style.display = 'none';
+        }
+
+        // Fecha o modal se o usuário clicar fora dele
+        window.onclick = function(event) {
+            if (event.target == configModal) {
+                closeConfigModal();
+            }
+        }
+
+        // Inicializa a Agenda
+        const agenda = new SmartAgenda();
+
+    </script>
+</body>
+</html>
